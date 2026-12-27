@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <title>PWA Гайд — мастер-класс</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --border: #e2e8f0;
+      --ok: #16a34a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+      padding: 40px 20px 32px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; font-size: 1.8rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h2 .num {
+      background: var(--accent-soft);
+      color: var(--accent);
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+    ul, ol { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 6px; }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+    .checklist label:last-child { border-bottom: none; }
+    .checklist input { margin-top: 4px; accent-color: var(--accent); }
+    .checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+    .status {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+    .badge.ok { background: #dcfce7; color: var(--ok); }
+    .badge.warn { background: #fef3c7; color: var(--warn); }
+    button.install {
+      display: none;
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.install:hover { background: #4338ca; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 600; }
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .tip {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📱 PWA Гайд</h1>
+    <p>Как из идеи сделать устанавливаемое веб-приложение и выложить его на GitHub Pages</p>
+  </header>
+
+  <main>
+    <section>
+      <h2><span class="num">✓</span> Статус PWA</h2>
+      <div class="status" id="status">
+        <span class="badge" id="b-manifest">Manifest: проверка…</span>
+        <span class="badge" id="b-sw">Service Worker: проверка…</span>
+        <span class="badge" id="b-https">HTTPS: проверка…</span>
+      </div>
+      <button class="install" id="installBtn">Установить приложение</button>
+      <div class="tip" id="installHint" style="display:none;">
+        💡 Чтобы установить: в Chrome нажмите иконку установки в адресной строке,
+        на iOS Safari — «Поделиться» → «На экран „Домой“».
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">1</span> Что мы делаем</h2>
+      <p>Участники мастер-класса создают с помощью нейросети простые веб-приложения для повседневных задач:</p>
+      <ul>
+        <li>трекер привычек,</li>
+        <li>список литературы для чтения,</li>
+        <li>список покупок,</li>
+        <li>планировщик поездок,</li>
+        <li>и любые другие идеи.</li>
+      </ul>
+      <p>Затем мы превращаем их в <strong>PWA</strong> (Progressive Web App) — устанавливаемые приложения, которые открываются как обычные, но работают из браузера и офлайн. А публикуем всё это через <strong>GitHub Pages</strong>.</p>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span> План работы</h2>
+      <ol>
+        <li><strong>Опишите задачу нейросети.</strong> Например: «сделай страницу для учёта выпитой воды, данные храни в localStorage».</li>
+        <li><strong>Получите код.</strong> Нейросеть выдаст HTML/CSS/JS — сохраните его в <code>index.html</code>.</li>
+        <li><strong>Добавьте PWA-обвязку:</strong> <code>manifest.json</code>, <code>service-worker.js</code> и две иконки.</li>
+        <li><strong>Выложите на GitHub</strong> и включите Pages.</li>
+        <li><strong>Установите приложение</strong> на телефон или компьютер.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span> Требования к PWA</h2>
+      <p>Чтобы браузер предложил установку, нужны:</p>
+      <div class="checklist" id="checklist">
+        <label><input type="checkbox"><span>Файл <code>manifest.json</code> с полями <code>name</code>, <code>icons</code> (192 и 512), <code>start_url</code>, <code>display</code></span></label>
+        <label><input type="checkbox"><span>Зарегистрированный <code>service-worker.js</code></span></label>
+        <label><input type="checkbox"><span>Сайт открыт по HTTPS (GitHub Pages даёт его автоматически)</span></label>
+        <label><input type="checkbox"><span><code>start_url</code> — относительный путь <code>./index.html</code>, не <code>/index.html</code></span></label>
+        <label><input type="checkbox"><span>Иконки размером 192×192 и 512×512 в PNG</span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">4</span> Файлы проекта</h2>
+      <pre><code>your-repo/
+├── index.html
+├── manifest.json
+├── service-worker.js
+└── icons/
+    ├── icon-192.png
+    └── icon-512.png</code></pre>
+
+      <p><strong>manifest.json</strong></p>
+      <pre><code>{
+  "name": "PWA Гайд",
+  "short_name": "PWA Гайд",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}</code></pre>
+
+      <p><strong>service-worker.js</strong></p>
+      <pre><code>const CACHE_NAME = 'guide-v1';
+const ASSETS = ['./index.html', './manifest.json', './icons/icon-192.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));
+});
+
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+});</code></pre>
+
+      <p><strong>Регистрация в index.html</strong> (в конце &lt;body&gt;):</p>
+      <pre><code>&lt;script&gt;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js', { scope: './' });
+}
+&lt;/script&gt;</code></pre>
+    </section>
+
+    <section>
+      <h2><span class="num">5</span> Публикация на GitHub Pages</h2>
+      <ol>
+        <li>Создайте репозиторий на GitHub.</li>
+        <li>Загрузите все файлы в корень.</li>
+        <li>Откройте <strong>Settings → Pages</strong>.</li>
+        <li>Source: ветка <code>main</code>, папка <code>/ (root)</code>.</li>
+        <li>Нажмите <strong>Save</strong>, подождите 1–2 минуты.</li>
+      </ol>
+      <p>Адрес сайта: <code>https://username.github.io/repo/</code>.</p>
+      <div class="tip">Если в репозитории есть папки с <code>_</code> в начале — положите в корень пустой файл <code>.nojekyll</code>, чтобы GitHub не пропускал их.</div>
+    </section>
+
+    <section>
+      <h2><span class="num">6</span> Установка на устройство</h2>
+      <ul>
+        <li><strong>Android Chrome:</strong> предложение в адресной строке или меню → «Добавить на главный экран».</li>
+        <li><strong>iOS Safari:</strong> «Поделиться» → «На экран „Домой“».</li>
+        <li><strong>Chrome / Edge на ПК:</strong> иконка установки в адресной строке.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span class="num">!</span> Частые ошибки</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Симптом</th><th>Причина</th><th>Решение</th></tr></thead>
+          <tbody>
+            <tr><td>После установки пусто / 404</td><td><code>start_url</code> абсолютный <code>/</code></td><td>Сделать <code>./index.html</code></td></tr>
+            <tr><td>Нет иконки установки</td><td>Нет иконки 192 или 512</td><td>Добавить оба размера</td></tr>
+            <tr><td>Не работает офлайн</td><td>SW не зарегистрирован или не все файлы в кэше</td><td>DevTools → Application → Service Workers</td></tr>
+            <tr><td>Правки не видны</td><td><code>CACHE_NAME</code> не изменён</td><td>Увеличить версию</td></tr>
+            <tr><td>Установилась старая версия</td><td>Браузер держит старый SW</td><td>Удалить PWA, очистить данные сайта, установить заново</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Мастер-класс · PWA + GitHub Pages · <span id="year"></span>
+    </footer>
+  </main>
+
+  <script>
+    // Год
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Проверка manifest
+    const bManifest = document.getElementById('b-manifest');
+    fetch('./manifest.json').then(r => {
+      if (r.ok) {
+        bManifest.classList.add('ok');
+        bManifest.textContent = 'Manifest: ок';
+      } else throw new Error();
+    }).catch(() => {
+      bManifest.classList.add('warn');
+      bManifest.textContent = 'Manifest: не найден';
+    });
+
+    // Проверка Service Worker
+    const bSw = document.getElementById('b-sw');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then(() => {
+        bSw.classList.add('ok');
+        bSw.textContent = 'Service Worker: активен';
+      }).catch(() => {
+        bSw.classList.add('warn');
+        bSw.textContent = 'Service Worker: ошибка';
+      });
+    } else {
+      bSw.classList.add('warn');
+      bSw.textContent = 'Service Worker: не поддерживается';
+    }
+
+    // Проверка HTTPS
+    const bHttps = document.getElementById('b-https');
+    if (location.protocol === 'https:' || location.hostname === 'localhost') {
+      bHttps.classList.add('ok');
+      bHttps.textContent = 'HTTPS: ок';
+    } else {
+      bHttps.classList.add('warn');
+      bHttps.textContent = 'HTTPS: нет';
+    }
+
+    // Установка PWA
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    const installHint = document.getElementById('installHint');
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBtn.style.display = 'none';
+      }
+      deferredPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBtn.style.display = 'none';
+      installHint.style.display = 'block';
+    });
+
+    // Если установка не предложена через 3 секунды — показать подсказку
+    setTimeout(() => {
+      if (!deferredPrompt) installHint.style.display = 'block';
+    }, 3000);
+
+    // Сохранение чек-листа
+    const checklist = document.querySelectorAll('#checklist input');
+    const saved = JSON.parse(localStorage.getItem('pwa-checklist') || '[]');
+    checklist.forEach((cb, i) => {
+      cb.checked = !!saved[i];
+      cb.addEventListener('change', () => {
+        localStorage.setItem('pwa-checklist',
+          JSON.stringify(Array.from(checklist).map(c => c.checked)));
+      });
+    });
+  </script>
+</body>
+</html>
